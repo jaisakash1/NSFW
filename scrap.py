@@ -109,7 +109,7 @@ def extract_visible_content_images(driver):
 
 
 
-url = "https://en.wikipedia.org/wiki/365_Days_(2020_film)"
+url = "https://en.wikipedia.org/wiki/Hate_speech"
 content = crawl_url(url)
 
 print("\nHeadings:\n", content["headings"][:5])
