@@ -1,0 +1,17 @@
+{
+    "url": "https://knowyourmeme.com/memes/navy-seal-copypasta",
+    "text_analysis": {
+        "is_nsfw": true,
+        "confidence": 0.9976,
+        "detailed_scores": {
+            "toxic": 0.9976475834846497,
+            "obscene": 0.9851727485656738,
+            "insult": 0.9249339699745178,
+            "severe_toxic": 0.49997079372406006,
+            "threat": 0.3453482389450073,
+            "identity_hate": 0.07606949657201767
+        }
+    },
+    "images_pending_analysis": 48,
+    "images_saved_to_disk": 48
+}
