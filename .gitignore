@@ -1,0 +1,86 @@
+# ==========================================
+# 🐍 Python & Backend (FastAPI / Scraping)
+# ==========================================
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+env/
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+
+# Virtual Environments
+venv/
+.venv/
+env/
+.env/
+
+# ==========================================
+# 🤖 Machine Learning & PyTorch
+# ==========================================
+# Ignore large model weights (use Git LFS for these if you need them on GitHub)
+*.pt
+*.pth
+*.h5
+*.ckpt
+*.safetensors
+
+# Ignore the dynamic folders your API creates to store downloaded images
+/Image Classifier/manual-test/
+# (If your API creates folders directly in Image Classifier, you might want to ignore those specific image folders so you don't push random internet images to GitHub)
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.gif
+*.svg
+
+# ==========================================
+# ⚛️ React & Node.js Frontend
+# ==========================================
+# node_modules is massive, never upload it!
+node_modules/
+/nsfw-website/client/node_modules/
+npm-debug.log
+yarn-error.log
+yarn-debug.log
+
+# Frontend Build output
+/nsfw-website/client/dist/
+/nsfw-website/client/build/
+
+# ==========================================
+# ⚙️ OS & Editor Files
+# ==========================================
+.vscode/
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+.DS_Store
+Thumbs.db
+
+# ==========================================
+# 🔐 Environment Variables / Secrets
+# ==========================================
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
