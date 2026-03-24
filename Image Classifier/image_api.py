@@ -1,31 +1,52 @@
-# Image Classifier/image_api.py
 import os
 import torch
+import re
 from PIL import Image
 
-# Import the core logic from your existing predict.py script
+# 1. ADD THIS CLASS HERE - It must match the structure used during training
+class Config:
+    def __init__(self):
+        pass # Add any specific config attributes if you had them (e.g., self.num_classes = 2)
+
+# Import the core logic
 from predict import load_model, predict_dense
 
-# 1. Setup paths dynamically
+# --- Helper: Fixes the Windows Directory Error ---
+def sanitize_path(path):
+    parent_dir, folder_name = os.path.split(path)
+    safe_folder = re.sub(r'[\\/*?:"<>|]', '_', folder_name)
+    return os.path.join(parent_dir, safe_folder)
+
+# Setup paths
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 CHECKPOINT_PATH = os.path.join(CURRENT_DIR, "checkpoints", "best.pt")
 
-# 2. Initialize the device and model GLOBALLY
-# This ensures it only loads into VRAM once when FastAPI starts!
 device = torch.device('cuda' if torch.cuda.is_available() else 'cpu')
 print(f"[Image API] Loading Vision Model to {device}...")
 
+# 2. FIX THE LOADING LOGIC
 try:
+    # We add Config to the global namespace so torch.load can see it
+    import sys
+    import __main__
+    __main__.Config = Config 
+    
     image_model = load_model(CHECKPOINT_PATH, device)
+    print("[Image API] ✅ Model loaded successfully!")
 except Exception as e:
     print(f"[Image API] ❌ Failed to load model: {e}")
     image_model = None
 
 def scan_image_directory(directory_path: str):
-    """
-    Scans all downloaded images in a folder and returns the NSFW verdict.
-    """
-    if not image_model or not os.path.exists(directory_path):
+    # Apply sanitization to find the folder correctly
+    directory_path = sanitize_path(directory_path)
+
+    if not image_model:
+        print("[Image API] 🛑 Scan aborted: Model not loaded.")
+        return {"has_nsfw_images": False, "max_image_score": 0.0, "scanned_count": 0}
+
+    if not os.path.exists(directory_path):
+        print(f"[Image API] 🛑 Scan aborted: Path does not exist -> {directory_path}")
         return {"has_nsfw_images": False, "max_image_score": 0.0, "scanned_count": 0}
 
     exts = {'.jpg', '.jpeg', '.png', '.bmp', '.webp'}
@@ -35,25 +56,18 @@ def scan_image_directory(directory_path: str):
     has_nsfw = False
     max_score = 0.0
     
-    print(f"\n[📸] Scanning {len(paths)} images with Dense Sliding-Window...")
+    print(f"\n[📸] Scanning {len(paths)} images in {os.path.basename(directory_path)}...")
 
     for path in paths:
         try:
             img = Image.open(path).convert('RGB')
-            
-            # Call your custom predict function
             pred, score, n_patches = predict_dense(image_model, img, device)
             
             if score > max_score:
                 max_score = score
-                
             if pred == 1:
                 has_nsfw = True
-                print(f"🚨 NSFW Detected: {os.path.basename(path)} (Score: {score:.3f}, Patches: {n_patches})")
-                
-                # We can 'break' early here to save time if we only need a boolean verdict for the site
-                # break 
-                
+                print(f"🚨 NSFW Detected: {os.path.basename(path)} (Score: {score:.3f})")
         except Exception as e:
             print(f"Failed to scan {os.path.basename(path)}: {e}")
             continue

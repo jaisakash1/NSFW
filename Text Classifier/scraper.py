@@ -13,15 +13,10 @@ def crawl_url(url):
     options.add_argument("--disable-gpu")
     options.add_argument("--window-size=1920,1080")
 
-    # ---> NEW: ANTI-BOT STEALTH TACTICS <---
-    # 1. Fake a real User-Agent so we don't look like a generic Python script
+    # Anti-Bot Stealth Tactics 
     options.add_argument("user-agent=Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36")
-    
-    # 2. Hide the "Chrome is being controlled by automated test software" flag
     options.add_experimental_option("excludeSwitches", ["enable-automation"])
     options.add_experimental_option('useAutomationExtension', False)
-    
-    # 3. Disable the webdriver property in JavaScript so sites can't detect the bot
     options.add_argument("--disable-blink-features=AutomationControlled")
 
     driver = webdriver.Chrome(options=options)
@@ -43,27 +38,31 @@ def crawl_url(url):
     finally:
         driver.quit()
 
-
 def extract_textual_content(soup):
     data = {}
 
-    for script in soup(["script", "style", "noscript"]):
+    # Strip out non-visible elements
+    for script in soup(["script", "style", "noscript", "header", "footer", "nav"]):
         script.decompose()
 
     # Headings
     data["headings"] = [
-        h.get_text(strip=True)
+        h.get_text(separator=' ', strip=True)
         for tag in ['h1','h2','h3','h4','h5','h6']
         for h in soup.find_all(tag)
-        if h.get_text(strip=True)
+        if h.get_text(separator=' ', strip=True)
     ]
 
-    # Paragraphs
-    data["paragraphs"] = [
-        p.get_text(strip=True)
-        for p in soup.find_all("p")
-        if p.get_text(strip=True)
-    ]
+    # ---> THE FIX: Extract Paragraphs, Tables, Lists, and Spans <---
+    # We append them all to the "paragraphs" key so we don't break your downstream text_classifier.py
+    data["paragraphs"] = []
+    seen_texts = set() # Prevent duplicate text if tags are nested
+    
+    for tag in soup.find_all(['p', 'td', 'th', 'li', 'span', 'blockquote']):
+        text = tag.get_text(separator=' ', strip=True)
+        if text and len(text) > 1 and text not in seen_texts:
+            data["paragraphs"].append(text)
+            seen_texts.add(text)
 
     # Metadata
     metadata = {}
@@ -77,8 +76,43 @@ def extract_textual_content(soup):
 
     return data
 
-
 def extract_visible_content_images(driver):
+    images = driver.find_elements(By.TAG_NAME, "img")
+    filtered_images = []
+
+    for img in images:
+        if not img.is_displayed():
+            continue
+
+        # ---> NEW: Size Filtering! <---
+        # Get the actual width and height of the image as it appears on the site
+        size = img.size 
+        if size['width'] < 100 or size['height'] < 100:
+            continue  # Instantly skip emojis, tiny logos, and UI icons
+
+        src = img.get_attribute("src")
+        alt = img.get_attribute("alt")
+
+        if not src:
+            continue
+
+        # Skip base64 encoded strings (often used for tiny inline icons)
+        if src.startswith("data:image"):
+            continue
+
+        # Existing URL-based noise filters
+        if "/static/" in src or "logo" in src.lower() or "icon" in src.lower():
+            continue
+
+        if src.startswith("//"):
+            src = "https:" + src
+
+        filtered_images.append({
+            "src": src,
+            "alt": alt
+        })
+
+    return filtered_images
     images = driver.find_elements(By.TAG_NAME, "img")
     filtered_images = []
 

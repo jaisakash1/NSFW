@@ -228,27 +228,33 @@ function App() {
               </div>
             </div>
 
-            {/* Detailed Text Scores */}
+        {/* Detailed Text Scores */}
             {result.text_analysis.detailed_scores &&
               Object.keys(result.text_analysis.detailed_scores).length > 0 && (
                 <>
                   <div className="scores-title">Text Toxicity Breakdown</div>
                   <div className="scores-grid">
                     {Object.entries(result.text_analysis.detailed_scores)
-                      .sort(([, a], [, b]) => b - a)
+                      // Sort numbers highest to lowest, leave strings alone
+                      .sort(([, a], [, b]) => (typeof b === 'number' && typeof a === 'number' ? b - a : 0))
                       .map(([label, score]) => {
-                        const level = getScoreLevel(score);
-                        const pct = (score * 100).toFixed(1);
+                        
+                        // ---> NEW: Handle both Numbers (BERT) and Strings (Dictionary) <---
+                        const isNumber = typeof score === 'number';
+                        const level = isNumber ? getScoreLevel(score) : 'high'; // Default to red for dict matches
+                        const displayValue = isNumber ? `${(score * 100).toFixed(1)}%` : score; 
+                        const barWidth = isNumber ? `${(score * 100).toFixed(1)}%` : '100%';
+
                         return (
                           <div className="score-card" key={label}>
                             <div className="score-card-header">
                               <span className="score-label">{formatLabel(label)}</span>
-                              <span className={`score-value ${level}`}>{pct}%</span>
+                              <span className={`score-value ${level}`}>{displayValue}</span>
                             </div>
                             <div className="score-bar-bg">
                               <div
                                 className={`score-bar-fill ${level}`}
-                                style={{ width: `${pct}%` }}
+                                style={{ width: barWidth }}
                               />
                             </div>
                           </div>
