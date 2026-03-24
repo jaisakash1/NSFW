@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import './index.css';
 
-const API_URL = 'https://jaisakash1-nsfw-detector.hf.space';
+const API_URL = 'https://jaisakash1-nsfw.hf.space';
 
 function App() {
   const [url, setUrl] = useState('');
