@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import './index.css';
 
-const API_URL = 'https://akash438y9ob-DIP.hf.space/api';
+const API_URL = 'https://jaisakash9583-NSFW.hf.space/api';
 
 function App() {
   const [url, setUrl] = useState('');
